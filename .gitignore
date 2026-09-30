@@ -3,6 +3,7 @@
 *.tsv
 *.xlsx
 *.png
+*.log
 results/*
 .RData
 .RDataTmp
