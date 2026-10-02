@@ -5,6 +5,8 @@ library(dendextend)
 library(multcompView)
 library(rstatix)
 library(ggpattern)
+library(patchwork)
+
 
 set.seed(42)
 
@@ -448,14 +450,18 @@ ggsave(paste('../plots/', samples_to_use, '_samples/cluster_sample_types.png', s
 ## Bar Chart with patterns for Depth ##
 
 # Using ggpattern package here for bar patterns
-hclust_sample_types_bar_patterned <- ggplot(cluster_env,
-                                  aes(
-                                    x = cluster,
-                                    fill = `Sample Type`,
-                                    pattern = sampling_depth
-                                  )) +
+hclust_sample_types_bar_patterned <- cluster_env %>%
+  mutate(sampling_depth = fct_recode(sampling_depth, "Surface" = "Core"))%>%
+  ggplot(.,
+         aes(
+           x = cluster,
+           fill = `Sample Type`,
+           color = `Sample Type`,
+           pattern = sampling_depth
+         )) +
   geom_bar_pattern(
-    position = 'dodge',
+    # position = 'dodge',
+    position = position_dodge2(preserve = "single"),
     pattern_fill = 'white',
     pattern_colour = 'white',
     pattern_density = 0.1,
@@ -463,11 +469,20 @@ hclust_sample_types_bar_patterned <- ggplot(cluster_env,
     # colour = 'black'          # bar outlines help patterns read cleanly
   ) +
   scale_fill_manual(values = c('pink', 'red2', 'goldenrod', 'dodgerblue', 'darkorchid')) +
+  scale_color_manual(values = c('pink', 'red2', 'goldenrod', 'dodgerblue', 'darkorchid')) +
   # scale_pattern_manual(values = c('none', 'stripe', 'crosshatch', 'circle')) +
-  scale_pattern_manual(values = c('none', 'none', 'stripe', 'circle')) +
+  scale_pattern_manual(values = c('none', 'stripe')) +
   theme_classic() +
-  ggtitle('Hierarchical Clustering, Average Linkages Method') +
-  ylab('Number of Samples')
+  labs(x = "Cluster",
+       y = "Number of Samples",
+       fill = "Sample Type",
+       pattern = 'Sample Depth') +
+  guides(fill = guide_legend(override.aes = list(pattern = "none")))+
+  theme(text = element_text(size = 14),
+        panel.background = element_rect(fill = "transparent", color = NA),
+        plot.background = element_rect(fill = "transparent", color = NA),
+        legend.background = element_rect(fill = "transparent", color = NA),
+        legend.box.background = element_rect(fill = "transparent", color = NA))
 
 hclust_sample_types_bar_patterned
 
@@ -477,8 +492,16 @@ ggsave(paste('../plots/', samples_to_use, '_samples/cluster_sample_types_pattern
        height = 6,
        dpi = 600)
 
-#### Boxplots of EnvVars by Cluster - NO STATS ####
+#### Save Barchart as Final Figure ####
 
+
+ggsave('../plots/final_figs/cluster_analysis_barchart.png',
+       hclust_sample_types_bar_patterned,
+       width = 8,
+       height = 6,
+       dpi = 600)
+
+#### Boxplots of EnvVars by Cluster - NO STATS ####
 vars <- c("lat",
           "lon",
           "depth",
@@ -495,21 +518,38 @@ vars <- c("lat",
           "nh4_umol",
           "din_umol")
 
-titles <- c("Latitude",
-            "Longitude",
-            "Sample Depth",
-            "Chlorophyll a",
-            "Phaeophytin",
-            "Temperature (°C)",
-            "Salinity",
-            "Dissolved Oxygen (mL/L)",
-            "PAR (uein m^-2 s^-1)",
-            "Phosphate (uM)",
-            "Silicate (uM)",
-            "Nitrate (uM)",
-            "Nitrite (uM)",
-            "Ammonium (uM)",
-            "Total DIN (uM)")
+# titles <- c("Latitude",
+#             "Longitude",
+#             "Sample Depth",
+#             "Chlorophyll a",
+#             "Phaeophytin",
+#             "Temperature (°C)",
+#             "Salinity",
+#             "Dissolved Oxygen (mL/L)",
+#             "PAR (uein m^-2 s^-1)",
+#             "Phosphate (uM)",
+#             "Silicate (uM)",
+#             "Nitrate (uM)",
+#             "Nitrite (uM)",
+#             "Ammonium (uM)",
+#             "Total DIN (uM)")
+titles <- expression(
+  "Latitude",
+  "Longitude",
+  "Sample Depth (m)",
+  "Chlorophyll" ~ italic(a) ~ "(" * mu * "g L"^-1 * ")",
+  "Phaeophytin (" * mu * "g L"^-1 * ")",
+  "Temperature (" * degree * "C)",
+  "Salinity",
+  "Dissolved Oxygen (mL L"^-1 * ")",
+  "PAR (" * mu * "mol photons m"^-2 ~ "s"^-1 * ")",
+  "Phosphate (" * mu * "M)",
+  "Silicate (" * mu * "M)",
+  "Nitrate (" * mu * "M)",
+  "Nitrite (" * mu * "M)",
+  "Ammonium (" * mu * "M)",
+  "Total DIN (" * mu * "M)"
+)
 
 hclust_boxplot <- function(df, var, title){
   # filename <- paste('../plots/cluster_h_env_boxplots/', var, '.png', sep = '')
@@ -531,62 +571,10 @@ hclust_boxplot <- function(df, var, title){
 }
 
 for(i in seq_along(vars)){
-  hclust_boxplot(cluster_env, vars[i], titles[i])
+  hclust_boxplot(cluster_env, vars[i], bquote(.(titles[i])))
 }
 
 #### Statistics Functions ####
-# get_tukey_table_with_aov <- function(metric, data, group = "group") {
-#   formula <- as.formula(paste(metric, "~", group))
-#   aov_res <- aov(formula, data = data)
-#   # Get ANOVA p-value (first row, last column)
-#   aov_p <- summary(aov_res)[[1]][["Pr(>F)"]][1]
-#   # Get Shapiro-Wilk p-value to test normality
-#   shapiro_p <- shapiro.test(residuals(aov_res))$p.value
-#   
-#   tukey_res <- TukeyHSD(aov_res)
-#   tukey_df <- as.data.frame(tukey_res[[group]])
-#   tukey_df$comparison <- rownames(tukey_df)
-#   
-#   tukey_df$metric <- metric
-#   tukey_df$aov_p_value <- aov_p  # add ANOVA p-val
-#   tukey_df$shapiro_p_value <- as.numeric(shapiro_p) # add shapiro p_val
-#   
-#   tukey_df <- tukey_df %>%
-#     select(metric, aov_p_value, shapiro_p_value, comparison, diff, lwr, upr, `p adj`) %>%
-#     rename(
-#       mean_difference = diff,
-#       lower_CI = lwr,
-#       upper_CI = upr,
-#       tukey_p_value = `p adj`
-#     )
-#   return(tukey_df)
-# }
-# 
-# get_wilcox_table_with_kw <- function(metric, data, group = "group"){
-#   data <- drop_na(data, metric) ## drop na values in metric evaluated
-#   kw_p_value <- kruskal.test(as.formula(paste(metric, "~", group)), data = data)$p.value
-#   
-#   ## BH CORRECTION
-#   pw <- pairwise.wilcox.test(data[[metric]], data[[group]], p.adjust.method = "BH")
-#   # The output is a matrix; convert it to a flat data frame:
-#   wilcox_mat <- pw$p.value
-#   wilcox_df <- as.data.frame(wilcox_mat)%>%
-#     rownames_to_column("group1")%>%
-#     pivot_longer( -group1, names_to = "group2", values_to = "wilcox_p_value")%>%
-#     filter(!is.na(wilcox_p_value))%>%
-#     mutate(kruskal_wallis_p_value = kw_p_value,
-#            metric = metric)
-#     
-#   # wilcox_df <- tibble::rownames_to_column(wilcox_df, "group1")
-#   # wilcox_df <- tidyr::pivot_longer(wilcox_df, -group1, names_to = "group2", values_to = "wilcox_p_value")
-#   # wilcox_df <- dplyr::filter(wilcox_df, !is.na(wilcox_p_value))
-#   # wilcox_df$kruskal_wallis_p_value <- kw_p_value
-#   # wilcox_df$metric <- metric
-#   
-#   return(wilcox_df)
-# }
-
-
 get_welch_table_with_gh <- function(metric, data, group = "group"){
   data <- drop_na(data, metric) ## drop na values in metric evaluated
   
@@ -630,50 +618,15 @@ boxplot_with_significance_annotation <- function(df, var, title, group = 'cluste
   levene_p <- levene_test(df, formula)$p
   print(paste('Levene P = ', round(levene_p, 5), sep = ''))
   
-  if(shapiro_p <= 0.05){
-  # if(shapiro_p < 0){ # impossible criteria to force ANOVA
-    ## If not normally distributed (shapiro significant) run Welch's ANOVA with Games Howell Posthoc
-    stats_table <- get_welch_table_with_gh(var, df, group)
-    
-    p_vector <- setNames(stats_table$p_adj, 
-                         paste(stats_table$group1, stats_table$group2, sep = "-"))
-    
-    stats_test = "Welch\'s ANOVA with Post-Hoc Games-Howell Test"
-    p_value = round(unique(stats_table$welch_p), 4)
-    message(paste("Using non-parametric test:", stats_test))
-    message(paste("Welch\'s ANOVA p-value:", p_value))
-    
-    
-    
-    # ## If not normally distributed (shapiro significant) Run Kruskal-Wallis with Dunns Test
-    # stats_table <- get_dunn_table_with_kw(var, df, group)
-    # group_comparisons <- lapply(seq_along(stats_table$group1), function(i) {
-    #   c(stats_table$group1[i], stats_table$group2[i])
-    # })
-    # ## Change to vector for multiCompView
-    # # p_vals <- stats_table$dunn_p_value  # Corrected Dunn P-Value
-    # p_vector <- setNames(stats_table$dunn_p_value, 
-    #                      paste(stats_table$group1, stats_table$group2, sep = "-"))
-    # 
-    # stats_test = 'Kruskal-Wallis with Post-hoc Dunn Test (BH correction)'
-    # p_value = round(unique(stats_table$kruskal_wallis_p_value), 4)
-    # message(paste("Using non-parametric test:", stats_test))
-    # message(paste("Kruskal-Wallis p-value:", p_value))
-  }else{
-    stats_table <- get_tukey_table_with_aov(var, df, group)
-    group_comparisons <- str_split(stats_table$comparison, '-')
-    
-    ## Change to vector for multiCompView
-    # p_vals <- stats_table$tukey_p_value
-    p_vector <- setNames(stats_table$tukey_p_value,
-                         stats_table$comparison)
-    
-    stats_test = 'ANOVA with Post-hoc Tukey Honest Significant Differences'
-    p_value = unique(stats_table$tukey_p_value)
-    message(paste("Using parametric test:", stats_test))
-    message(paste('Tukey HSD p-value:', p_value))
-  }
+  stats_table <- get_welch_table_with_gh(var, df, group)
   
+  p_vector <- setNames(stats_table$p_adj, 
+                       paste(stats_table$group1, stats_table$group2, sep = "-"))
+  
+  stats_test = "Welch\'s ANOVA with Post-Hoc Games-Howell Test"
+  p_value = round(unique(stats_table$welch_p), 4)
+  message(paste("Using", stats_test))
+  message(paste("Welch\'s ANOVA p-value:", p_value))
   
   ## Y positions for annotation
   y_positions <- df %>%
@@ -694,6 +647,14 @@ boxplot_with_significance_annotation <- function(df, var, title, group = 'cluste
   
   print(letters_df)
   
+  y_range <- df %>%
+    summarise(
+      y_max = max(.data[[var]], na.rm = TRUE),
+      y_min = min(.data[[var]], na.rm = TRUE)
+    )%>%
+    # Have to make the range increase ± ambivalent because longitude is in negative deg east
+    mutate(y_max = y_max + 0.05 * abs(y_max - y_min))
+  
   plot <- ggplot(df,
                  aes(
                    x = cluster,
@@ -711,8 +672,19 @@ boxplot_with_significance_annotation <- function(df, var, title, group = 'cluste
               vjust = -0.5, 
               size = 5, 
               fontface = "bold") +
-    theme_classic()+
-    ggtitle(title, subtitle = paste(stats_test, 'p =', p_value, sep = ' '))
+    coord_cartesian(ylim = c(y_range$y_min[[1]],
+                             y_range$y_max[[1]]))+
+    labs(x = 'Cluster',
+         y = title,
+         color = 'Sample Type',
+         shape = 'Sample Depth')+
+    theme_classic() +
+    theme(text = element_text(size = 11),
+          panel.background = element_rect(fill = "transparent", color = NA),
+          plot.background = element_rect(fill = "transparent", color = NA),
+          legend.background = element_rect(fill = "transparent", color = NA),
+          legend.box.background = element_rect(fill = "transparent", color = NA)
+    )
   
   # plot(plot) # Turn on to plot all
   ggsave(filename, plot)
@@ -720,13 +692,76 @@ boxplot_with_significance_annotation <- function(df, var, title, group = 'cluste
   return(plot)
 }
 
-boxplot_with_significance_annotation(cluster_env, vars[[1]], paste(titles[[1]], 'Hierarchical Clusters TEST'))
-boxplot_with_significance_annotation(cluster_env, "sal_psu", paste("Salinity", 'Hierarchical Clusters TEST'))
+# Test Plots
+# boxplot_with_significance_annotation(cluster_env, vars[[1]], paste(bquote(.(titles[[1]])), 'Hierarchical Clusters TEST'))
+# boxplot_with_significance_annotation(cluster_env, "sal_psu", paste("Salinity", 'Hierarchical Clusters TEST'))
 
-## Run for Average Linkages H-Cluster
+## Run for all variables
+boxplots_list <- list()
 for(j in seq_along(vars)){
-  boxplot_with_significance_annotation(cluster_env, vars[[j]], paste(titles[[j]], 'Hierarchical Clusters', sep = ' '))
+  boxplots_list[[j]] <- boxplot_with_significance_annotation(cluster_env,
+                                                             vars[[j]],
+                                                             bquote(.(titles[[j]])))
 }
+
+#### Finalized Boxplots for Figs using Patchwork ####
+
+# Figure 15 lat/lon boxplot 2 panel
+box_lat <- boxplots_list[[1]]+
+  theme(legend.position = 'none')
+box_lon <- boxplots_list[[2]] 
+
+box_lat_lon <- box_lat + box_lon +
+  plot_annotation(tag_levels = 'A')
+box_lat_lon
+
+ggsave('../plots/final_figs/cluster_lat_lon_boxplot.png',
+       box_lat_lon,
+       width = 7.5,
+       height = 5,
+       dpi = 600)
+
+# Figure 16 TS boxplot 2 panel
+box_temp <- boxplots_list[[6]]+
+  theme(legend.position = 'none')
+box_sal <- boxplots_list[[7]] 
+
+box_temp_sal <- box_temp + box_sal +
+  plot_annotation(tag_levels = 'A')
+box_lat_lon
+
+ggsave('../plots/final_figs/cluster_temp_sal_boxplot.png',
+       box_temp_sal,
+       width = 7.5,
+       height = 5,
+       dpi = 600)
+
+# Figure 17 DIN, PO4, SiO4
+box_din <- boxplots_list[[15]]+
+  theme(legend.position = 'none')
+box_sio4 <- boxplots_list[[10]]+
+  theme(legend.position = 'none')
+box_po4 <- boxplots_list[[11]]
+
+box_nuts <- box_din + box_sio4 + box_po4 +
+  plot_annotation(tag_levels = 'A')
+box_nuts
+
+ggsave('../plots/final_figs/cluster_nutrients_boxplot.png',
+       box_nuts,
+       width = 10,
+       height = 5,
+       dpi = 600)
+
+# Figure S2 Chlorophyll
+
+box_chl <- boxplots_list[[4]]
+ggsave('../plots/final_figs/cluster_chla_boxplot.png',
+       box_chl,
+       width = 5,
+       height = 5,
+       dpi = 600)
+
 
 #### Community Composition Barcharts by Cluster ####
 
@@ -744,7 +779,7 @@ tax_order <- c(
   "Unidentified Cell",
   'Unclassified Diatom Centric', "Unclassified Diatom Pennate",
   
-  "Unclassified Diatom Chain", "Unclassified Dinoflagellate",
+  "Unclassified Diatom Chain", "Alexandrium", #"Unclassified Dinoflagellate",
   
   # "Unclassified Diatom Centric Chain", "Unclassified Diatom Pennate Chain",
   # "Unclassified Diatom Pennate Single",
@@ -789,7 +824,7 @@ tax_order_final <- tax_order_final[order(match(tax_order_final, tax_order))]
 fill_colors <- setNames(palette[1:length(tax_order_final)], tax_order_final)
 
 # barchart <- data %>%
-barchart <- plotting_abundance%>%
+barchart_data <- plotting_abundance%>%
   mutate(tax_name = factor(tax_name, levels = tax_order_final, ordered = T))%>%
   right_join(clustering_data)%>%
   group_by(station, cluster)%>%
@@ -800,6 +835,9 @@ barchart <- plotting_abundance%>%
   filter(
     station_mod - round(station_mod) ==0 ## get rid of 0.1-0.3 station numbers - these clutter the plots
   ) %>%
+  mutate(cluster_name = paste('Cluster', cluster, sep = ' '))
+
+barchart <- barchart_data %>%
   ggplot(.,
          aes(
            x = factor(station_mod), #factor(sample_id),
@@ -809,16 +847,82 @@ barchart <- plotting_abundance%>%
          )) +
   geom_bar(stat = "identity", position = "stack") +
   # facet_wrap(~cluster, scales = 'free_x') +
-  facet_wrap(~cluster, scales = 'free_x')+
+  # facet_wrap(~cluster, scales = 'free_x', ncol=1)+
+  facet_wrap(~cluster_name, scales = 'free_x', ncol=1)+
   scale_fill_manual(values = fill_colors) +
+  # scale_x_discrete(guide = guide_axis(n.dodge = 2))+
   theme_classic() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  theme(text = element_text(size = 12), legend.position = 'bottom',
+        panel.background = element_rect(fill = "transparent", color = NA),
+        plot.background = element_rect(fill = "transparent", color = NA),
+        legend.background = element_rect(fill = "transparent", color = NA),
+        legend.box.background = element_rect(fill = "transparent", color = NA)
+  )+
   # ggtitle(paste("Relative Abundance at", level, "level"))+
-  labs(x = NULL, y = NULL, fill = 'Genus')
+  labs(x = NULL, y = NULL, fill = NULL)
 barchart
 
 ggsave(paste('../plots/', samples_to_use, '_samples/cluster_analysis_hierarchicalAverage.png', sep = ''),
        barchart,
-       width = 15,
+       width = 8.5,
+       height = 11,
        dpi = 600)
 
+#### Patchwork Plot combining individual barcharts panel letters ####
+generic_bar <- function (dataframe){
+  bar <- ggplot(dataframe,
+               aes(
+                 x = factor(station_mod), #factor(sample_id),
+                 y = relative_bv,
+                 group = sample_id,
+                 fill = tax_name
+               )) +
+    geom_bar(stat = "identity", position = "stack") +
+    facet_wrap(~cluster_name, scales = 'free_x', ncol=1)+
+    scale_fill_manual(values = fill_colors) +
+    theme_classic() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    theme(text = element_text(size = 11), legend.position = 'none',
+          panel.background = element_rect(fill = "transparent", color = NA),
+          plot.background = element_rect(fill = "transparent", color = NA),
+          legend.background = element_rect(fill = "transparent", color = NA),
+          legend.box.background = element_rect(fill = "transparent", color = NA)
+    )+
+    labs(x = NULL, y = NULL, fill = NULL)
+  return(bar)
+}
+
+clus1_bar <- barchart_data %>%
+  filter(cluster == 1)%>%
+  generic_bar(.)
+clus1_bar
+
+clus2_bar <- barchart_data %>%
+  filter(cluster == 2)%>%
+  generic_bar(.) #+
+  # scale_x_discrete(guide = guide_axis(n.dodge = 2)) #+
+  # theme(legend.position = 'bottom')
+clus2_bar
+
+clus3_bar <- barchart_data %>%
+  filter(cluster == 3)%>%
+  generic_bar(.)
+clus3_bar
+
+clus4_bar <- barchart_data %>%
+  filter(cluster == 4)%>%
+  generic_bar(.)
+clus4_bar
+
+bar_patchwork <- (clus1_bar + labs(tag = "A") + clus3_bar + labs(tag = "C") + clus4_bar + labs(tag = "D")) /
+  (clus2_bar + labs(tag = "B"))+
+  # plot_annotation(tag_levels = 'A')+ 
+  theme(legend.position = 'bottom')
+bar_patchwork
+
+ggsave('../plots/final_figs/cluster_analysis_panelsLabelled.png',
+       bar_patchwork,
+       width = 11,
+       height = 8.5,
+       dpi = 600)

@@ -81,9 +81,14 @@ ecotaxa_all <- bind_rows(ecotaxa_ctd, ecotaxa_iceCore)%>%
         "Biota>Chromista>Heterokontophyta>Bacillariophytina>Unclassified Diatom Centric Chain>Unclassified Diatom Centric Chain>Unclassified Diatom Centric Chain>Unclassified Diatom Centric Chain>Unclassified Diatom Centric Chain>Unclassified Diatom Centric Chain",
       
       ## Dinoflagellates and Ciliates
-      ## Dinoflagellates without full classification become Unclassified Dinoflagellate
+      # ## Dinoflagellates without full classification become Unclassified Dinoflagellate
+      # object_annotation_hierarchy == "Biota>Chromista>Harosa>Alveolata>Myzozoa>Dinozoa>Dinoflagellata>Dinophyceae" ~
+      #   "Biota>Chromista>Harosa>Alveolata>Myzozoa>Dinophyceae>Unclassified Dinoflagellate>Unclassified Dinoflagellate>Unclassified Dinoflagellate>Unclassified Dinoflagellate",
+      
+      ## Unclassified Dinoflagellates were confirmed genus Alexandrium by IFCB analysis of Fachon et al 
       object_annotation_hierarchy == "Biota>Chromista>Harosa>Alveolata>Myzozoa>Dinozoa>Dinoflagellata>Dinophyceae" ~
-        "Biota>Chromista>Harosa>Alveolata>Myzozoa>Dinophyceae>Unclassified Dinoflagellate>Unclassified Dinoflagellate>Unclassified Dinoflagellate>Unclassified Dinoflagellate",
+        "Biota>Chromista>Harosa>Alveolata>Myzozoa>Dinophyceae>Gonyaulacales>Ostreopsidaceae>Alexandrium>Alexandrium",
+      
       ## ciliate other becomes Unclassified Ciliate 
       object_annotation_hierarchy == "Biota>Chromista>Harosa>Alveolata>Ciliophora>ciliate-other" ~
         "Biota>Chromista>Harosa>Alveolata>Ciliophora>Unclassified Ciliate>Unclassified Ciliate>Unclassified Ciliate>Unclassified Ciliate>Unclassified Ciliate",

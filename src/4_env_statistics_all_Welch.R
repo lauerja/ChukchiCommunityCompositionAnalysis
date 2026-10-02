@@ -1,8 +1,9 @@
 library(tidyverse)
 library(vegan)
-# library(dunn.test)
 library(multcompView)
 library(rstatix)
+library(patchwork)
+
 
 set.seed(42)
 
@@ -772,15 +773,11 @@ boxplot_with_significance_brackets <- function(df, var, includedDepths, group, t
     
   
   # multicompView Letters with letters at top of plot
-  y_max <- max(df[[var]], na.rm = TRUE)
-  y_range <- diff(range(df[[var]], na.rm = TRUE))
-  
   letters_df <- multcompLetters(p_vector, threshold = 0.05)
   letters_df <- data.frame(
     group = names(letters_df$Letters),
     letter = letters_df$Letters,
-    stringsAsFactors = FALSE #,
-    # y_pos = y_max + 0.0125 * y_range
+    stringsAsFactors = FALSE
   )%>%
     left_join(., unique(select(df, group, sampling_depth)))
   print(letters_df)
@@ -796,6 +793,18 @@ boxplot_with_significance_brackets <- function(df, var, includedDepths, group, t
 
   letters_df <- left_join(letters_df, y_positions, by = "group")
   
+  # Extend plot y limits to account for letters
+  y_range <- df %>%
+    summarize(y_min = min(.[[var]], na.rm = T),
+              y_max = max(.[[var]], na.rm = T))%>%
+    mutate(y_max = y_max + 0.1 * abs(y_max - y_min))
+  
+  # New line for Inside/Outside Box to prevent long labels from extending the plot
+  line_breaks <- c(
+    "OW CTD Inside Box"   = "OW CTD\nInside Box",
+    "OW CTD Outside Box"   = "OW CTD\nOutside Box"
+  )
+  
   # Plot with Letters (multicompView)
   plot <- ggplot(df, 
                  aes(
@@ -808,19 +817,25 @@ boxplot_with_significance_brackets <- function(df, var, includedDepths, group, t
               vjust = -0.5, 
               size = 5, 
               fontface = "bold") +
-    # ylim(y_max - y_range*1.0125, y_max + y_range*0.05)+
-    coord_cartesian(ylim = c(y_max - y_range*1.0125, y_max + y_range*0.075)) +
+    coord_cartesian(ylim = c(y_range$y_min[[1]],
+                             y_range$y_max[[1]]))+
     facet_wrap(~sampling_depth, scales = 'free_x')+
     theme_classic() +
     theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
     labs(x = NULL, y = title)+
     # Get rid of the surface/subsurface grouping in the x label, already covered by facet
-    scale_x_discrete(labels = function(x) sub(" (Surface|Subsurface)$", "", x))+
-    ggtitle(var, subtitle = stats_test)
-    # labs(x = NULL, y = var) +
-    # ggtitle(title, subtitle = stats_test)
+    # scale_x_discrete(labels = function(x) sub(" (Surface|Subsurface)$", "", x))+
+    scale_x_discrete(labels = function(x) {
+      x <- sub(" (Surface|Subsurface)$", "", x)   # strip grouping
+      ifelse(x %in% names(line_breaks), line_breaks[x], x)  # swap in line breaks
+    })
+    theme(text = element_text(size = 11),
+          panel.background = element_rect(fill = "transparent", color = NA),
+          plot.background = element_rect(fill = "transparent", color = NA),
+          legend.background = element_rect(fill = "transparent", color = NA),
+          legend.box.background = element_rect(fill = "transparent", color = NA))
 
-  plot(plot)
+  # plot(plot)
   ggsave(filename, plot)
 
   return(plot)
@@ -828,11 +843,16 @@ boxplot_with_significance_brackets <- function(df, var, includedDepths, group, t
 
 
 ## Run for All Depths
+allDepths_list <- list()
 for(j in seq_along(vars)){
-  boxplot_with_significance_brackets(diversityBoxplotData, vars[[j]], 'all', 'group', bquote(.(titles[[j]]))) #paste(titles[[j]], 'Environmental Groupings', sep = ' '))
+  allDepths_list[[j]] <- boxplot_with_significance_brackets(diversityBoxplotData,
+                                     vars[[j]],
+                                     'all',
+                                     'group',
+                                     bquote(.(titles[[j]])))
 }
 
-## Run for Surface+IceCore Depths
+## Run for Surface+IceCore Depth
 for(j in seq_along(vars)){
   boxplot_with_significance_brackets(diversityBoxplotData, vars[[j]], 'Surface_IceCore', 'group', paste(titles[[j]], 'Environmental Groupings', sep = ' '))
 }
@@ -846,6 +866,38 @@ for(j in seq_along(vars)){
 for(j in seq_along(vars)){
   boxplot_with_significance_brackets(diversityBoxplotData, vars[[j]], 'Subsurface', 'group', paste(titles[[j]], 'Environmental Groupings', sep = ' '))
 }
+
+
+#### Final Figures ####
+# Figure 2 TS vertically oriented
+box_temp <- allDepths_list[[6]]
+box_sal <- allDepths_list[[7]]
+
+box_temp_sal <- box_temp/box_sal +
+  plot_annotation(tag_levels = 'A')
+box_temp_sal
+
+ggsave('../plots/final_figs/environmental_temp_sal_boxplot.png',
+       box_temp_sal,
+       width = 6,
+       height = 6,
+       dpi = 600)
+  
+# Figure 3 Nutrients (N03, NH4, SiO4, PO4)
+box_no3 <- allDepths_list[[12]]
+box_nh4 <- allDepths_list[[14]]
+box_sio4 <- allDepths_list[[10]]
+box_po4 <- allDepths_list[[11]]
+
+box_nuts <- (box_no3 + box_nh4) / (box_sio4 + box_po4) +
+  plot_annotation(tag_levels = 'A')
+box_nuts
+
+ggsave('../plots/final_figs/environmental_nutrients_boxplot.png',
+       box_nuts,
+       width = 8,
+       height = 6,
+       dpi = 600)
 
 
 #### Diversity Annotated Boxplots ####
