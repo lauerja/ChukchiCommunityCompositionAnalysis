@@ -231,6 +231,10 @@ biovolume <- data %>%
 # Bray–Curtis distance
 dist_mat <- vegdist(biovolume, method = "bray")
 
+## write out distance matrix for cluster evaluation without rerunning entire script
+write.csv(as.matrix(dist_mat), '../results/bray_curtis_distance_matrix.csv')
+
+
 # PCoA
 pcoa_res <- cmdscale(dist_mat, k = dimensions, eig = TRUE)  # k = # axes
 
@@ -310,18 +314,8 @@ ggsave(paste('../plots/', samples_to_use, '_samples/pcoa.png', sep = ''),
 #        y = paste0("PCoA2 (", round(pcoa_res$eig[2] / sum(pcoa_res$eig) * 100, 1), "%)"))
 
 #### HCLUST (Average Linkages Method) ####
-dist_mat <- vegdist(biovolume, method = "bray")
+# dist_mat <- vegdist(biovolume, method = "bray")
 hc <- hclust(dist_mat, method = "average")
-
-# Dendrogram plot
-
-## SAVE DENDROGRAM
-png(paste('../plots/', samples_to_use, '_samples/dendrogram.png', sep = ''), 
-    width = 18, 
-    height = 6, 
-    units = "in",
-    res = 600)
-
 
 # Create dendrogram
 dend <- as.dendrogram(hc)
@@ -330,26 +324,46 @@ dend <- as.dendrogram(hc)
 k <- optimal_k
 clustering <- cutree(hc, k = k)
 
-# Reorder dendrogram so clusters appear 1, 2, 3, ... from left to right
+# reorder dendrogram to ensure clusters are in order
 dend <- reorder(dend, wts = clustering, agglo.FUN = mean)
 
-# Set labels and color
-# dend <- set(dend, 'labels', env_data$station[order.dendrogram(dend)])
-dend <- set(dend, 'labels', str_extract(labels(dend), '(?<=station_)\\d{1,3}'))
-
-dend_colored <- dend %>%
-  color_branches(k = k, col = scales::hue_pal()(k)) %>%
-  set("branches_lwd", 1.5) %>%
+dend_colored <- color_branches(dend, k = k, col = scales::hue_pal()(k)) %>%
+  set("branches_lwd", 0.5) %>%
   set("labels_cex", 0.7)
 
-# Plot
-plot(dend_colored,
-     ylab = "Height (Bray-Curtis Distance)")
+# Convert to ggdend object for plotting and saving
+dend_data <- .ggdend(dend_colored)
 
-dev.off()
+dend_plot <- ggplot(dend_colored) +
+  geom_text(data = label_df,
+            aes(x = x, y = -0.01 * y_max, label = label),
+            angle = 45, hjust = 1, vjust = 1, size = 2.5, color = "black",
+            inherit.aes = FALSE) +
+  scale_y_continuous(limits = c(-label_space, NA),
+                     breaks = scales::pretty_breaks(),
+                     expand = expansion(mult = c(0, 0.02))) +
+  labs(y = "Height (Bray-Curtis Distance)", x = NULL) +
+  theme_classic() +
+  theme(axis.text.x = element_blank(),
+        axis.ticks.x = element_blank(),
+        axis.line.x = element_blank(),
+        text = element_text(size = 12),
+        panel.background = element_rect(fill = "transparent", color = NA),
+        plot.background = element_rect(fill = "transparent", color = NA),
+        legend.background = element_rect(fill = "transparent", color = NA),
+        legend.box.background = element_rect(fill = "transparent", color = NA))
 
-# # Cut tree into clusters - done above
-# clustering <- cutree(hc, k)
+dend_plot
+
+ggsave(paste0('../plots/', samples_to_use, '_samples/dendrogram.png'),
+       dend_plot, width = 24, height = 6, dpi = 600)
+
+
+# # Plot
+# plot(dend_colored,
+#      ylab = "Height (Bray-Curtis Distance)")
+# 
+# dev.off()
 
 # Add clusters to df
 pcoa_df$cluster <- factor(clustering[pcoa_df$unique_id])
@@ -518,21 +532,6 @@ vars <- c("lat",
           "nh4_umol",
           "din_umol")
 
-# titles <- c("Latitude",
-#             "Longitude",
-#             "Sample Depth",
-#             "Chlorophyll a",
-#             "Phaeophytin",
-#             "Temperature (°C)",
-#             "Salinity",
-#             "Dissolved Oxygen (mL/L)",
-#             "PAR (uein m^-2 s^-1)",
-#             "Phosphate (uM)",
-#             "Silicate (uM)",
-#             "Nitrate (uM)",
-#             "Nitrite (uM)",
-#             "Ammonium (uM)",
-#             "Total DIN (uM)")
 titles <- expression(
   "Latitude",
   "Longitude",

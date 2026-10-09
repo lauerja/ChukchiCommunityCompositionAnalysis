@@ -60,7 +60,7 @@ data <- data_raw%>%
             .groups = "drop")%>%
   mutate(
     ice_facet = case_when(
-      ice_class == 'ice' ~ 'Consolidated Ice',
+      ice_class == 'ice' ~ 'Under Ice',
       ice_class == 'miz' ~ 'MIZ',
       ice_class == 'ow' ~ 'Open Water'),
     depth_facet = fct_recode(sample_type,
@@ -130,15 +130,15 @@ fill_colors <- setNames(palette[1:length(tax_order_final)], tax_order_final)
 make_stacked_bar_plot <- function(df, ice, depth, box_status){
   title <- case_when(
     depth == 'Ice Core' ~ 'Ice Core',
-    ice == 'Consolidated Ice' ~ paste(ice, depth),
+    ice == 'Under Ice' ~ paste(ice, depth),
     ice == 'MIZ' ~ paste(ice, depth),
     ice == 'Open Water' ~ paste(ice, box_status, depth)
   )
   
   filename <- case_when(
     depth == 'Ice Core' ~ 'iceCore_stackedBar.png',
-    depth == 'Surface' & ice == 'Consolidated Ice' ~ 'iceSurface_stackedBar.png',
-    depth == 'Subsurface' & ice == 'Consolidated Ice' ~ 'iceSubsurface_stackedBar.png',
+    depth == 'Surface' & ice == 'Under Ice' ~ 'iceSurface_stackedBar.png',
+    depth == 'Subsurface' & ice == 'Under Ice' ~ 'iceSubsurface_stackedBar.png',
     depth == 'Surface' & ice == 'MIZ' ~ 'mizSurface_stackedBar.png',
     depth == 'Subsurface' & ice == 'MIZ' ~ 'mizSubsurface_stackedBar.png',
     depth == 'Surface' & ice == 'Open Water' & box_status == 'Inside Box' ~ 'owSurface_insideBox_stackedBar.png',
@@ -152,7 +152,10 @@ make_stacked_bar_plot <- function(df, ice, depth, box_status){
     filter(ice_facet == ice, 
            depthCat == depth,
            in_box == box_status,
+           # Filter here drops any empty stations (usually caused by detritus being the only object present)
            relative_bv > 0)%>%
+    # Add back in dropped genera so the legend fills properly
+    complete(station, tax_name, fill = list(relative_bv = 0)) %>%
     ggplot(.,
            aes(
              x = factor(station),
@@ -160,12 +163,13 @@ make_stacked_bar_plot <- function(df, ice, depth, box_status){
              fill = tax_name
            )) +
     geom_bar(stat = "identity", position = "stack") +
-    scale_fill_manual(values = fill_colors) +
+    # Every plot gets the full legend
+    scale_fill_manual(values = fill_colors, limits = tax_order_final, drop = FALSE)+
     theme_classic() +
     theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
     labs(x = NULL, y = NULL, fill = NULL,
          title = title)+
-    theme(text = element_text(size = 14),
+    theme(text = element_text(size = 12),
           panel.background = element_rect(fill = "transparent", color = NA),
           plot.background = element_rect(fill = "transparent", color = NA),
           legend.background = element_rect(fill = "transparent", color = NA),
@@ -181,16 +185,17 @@ make_stacked_bar_plot <- function(df, ice, depth, box_status){
 }
 
 #### Ice Core ####
-iceCore <- make_stacked_bar_plot(data, 'Consolidated Ice', 'Ice Core', 'Inside Box')
+iceCore <- make_stacked_bar_plot(data, 'Under Ice', 'Ice Core', 'Inside Box')
+iceCore
 
 #### Surface ####
-surf_ice <- make_stacked_bar_plot(data, 'Consolidated Ice', 'Surface', "Inside Box")
+surf_ice <- make_stacked_bar_plot(data, 'Under Ice', 'Surface', "Inside Box")
 surf_miz <- make_stacked_bar_plot(data, 'MIZ', 'Surface', "Inside Box")
 surf_owBox <- make_stacked_bar_plot(data, 'Open Water', 'Surface', 'Inside Box')
 surf_owNot <- make_stacked_bar_plot(data, 'Open Water', 'Surface', 'Outside Box')
 
 #### Subsurface ####
-dcm_ice <- make_stacked_bar_plot(data, 'Consolidated Ice', 'Subsurface', "Inside Box")
+dcm_ice <- make_stacked_bar_plot(data, 'Under Ice', 'Subsurface', "Inside Box")
 dcm_miz <- make_stacked_bar_plot(data, 'MIZ', 'Subsurface', "Inside Box")
 dcm_owBox <- make_stacked_bar_plot(data, 'Open Water', 'Subsurface', 'Inside Box')
 dcm_owNot <- make_stacked_bar_plot(data, 'Open Water', 'Subsurface', 'Outside Box')
@@ -199,68 +204,62 @@ dcm_owNot <- make_stacked_bar_plot(data, 'Open Water', 'Subsurface', 'Outside Bo
 #### Final Figures ####
 
 # Fig 6 Ice Core
+iceCore_bottomLegend <- iceCore + theme(legend.position = "bottom")
 ggsave("../plots/final_figs/stackedBar_iceCore.png",
-       iceCore,
+       iceCore_bottomLegend,
        height = 5,
-       width = 7.5,
+       width = 8,
        dpi = 600)
 
-# Fig 7 Consolidated Ice
-surf_ice_noLegend <- surf_ice +
-  theme(legend.position = 'none')
-dcm_ice_bottom_legend <- dcm_ice +
-  theme(legend.position = 'bottom')
-iceCombo_plot <- surf_ice_noLegend / dcm_ice_bottom_legend +
-  plot_annotation(tag_levels = 'A')
+# Fig 7 Under Ice
+iceCombo_plot <- surf_ice / dcm_ice +
+  plot_annotation(tag_levels = 'A') +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
 iceCombo_plot
 
 ggsave("../plots/final_figs/stackedBar_iceMultipanel.png",
        iceCombo_plot,
        height = 10,
-       width = 7.5,
+       width = 8,
        dpi = 600)
 
 # Fig 8 Marginal Ice Zone
-surf_miz_noLegend <- surf_miz +
-  theme(legend.position = 'none')
-dcm_miz_bottom_legend <- dcm_miz +
-  theme(legend.position = 'bottom')
-mizCombo_plot <- surf_miz_noLegend / dcm_miz_bottom_legend +
-  plot_annotation(tag_levels = 'A')
+mizCombo_plot <- surf_miz / dcm_miz +
+  plot_annotation(tag_levels = 'A') +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
 mizCombo_plot
 
 ggsave("../plots/final_figs/stackedBar_mizMultipanel.png",
        mizCombo_plot,
        height = 10,
-       width = 7.5,
+       width = 8,
        dpi = 600)
 
 # Fig 9 Open Water Inside Box
-surf_owBox_noLegend <- surf_owBox +
-  theme(legend.position = 'none')
-dcm_owBox_bottom_legend <- dcm_owBox +
-  theme(legend.position = 'bottom')
-owBoxCombo_plot <- surf_owBox_noLegend / dcm_owBox_bottom_legend +
-  plot_annotation(tag_levels = 'A')
+owBoxCombo_plot <- surf_owBox / dcm_owBox +
+  plot_layout(guides = "collect") +
+  plot_annotation(tag_levels = 'A') &
+  theme(legend.position = "bottom")
 owBoxCombo_plot
 
 ggsave("../plots/final_figs/stackedBar_owBoxMultipanel.png",
        owBoxCombo_plot,
        height = 10,
-       width = 7.5,
+       width = 8,
        dpi = 600)
 
 # Fig 10 Open Water Outside Box
-surf_owNot_noLegend <- surf_owNot +
-  theme(legend.position = 'none')
-dcm_owNot_bottom_legend <- dcm_owNot +
-  theme(legend.position = 'bottom')
-owNotCombo_plot <- surf_owNot_noLegend / dcm_owNot_bottom_legend +
-  plot_annotation(tag_levels = 'A')
+owNotCombo_plot <- surf_owNot / dcm_owNot +
+  plot_layout(guides = "collect") +
+  plot_annotation(tag_levels = 'A') &
+  theme(legend.position = "bottom")
 owNotCombo_plot
 
 ggsave("../plots/final_figs/stackedBar_owNoBoxMultipanel.png",
        owNotCombo_plot,
        height = 10,
-       width = 7.5,
+       width = 8,
        dpi = 600)
+
