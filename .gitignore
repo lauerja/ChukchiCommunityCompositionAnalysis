@@ -5,6 +5,7 @@
 *.png
 *.log
 results/*
+archive/*
 .RData
 .RDataTmp
 .Rhistory

@@ -127,9 +127,9 @@ run_regressions_general <- function(genus_name,
   )
   
   # make dir for genus
-  dir.create(paste0('../plots/env_vars_regressions',
-                    response_variable, 
-                    str_to_lower(genus_name)), 
+  dir.create(file.path('../plots/env_vars_regressions',
+                       response_variable,
+                       str_to_lower(genus_name)),
              recursive = TRUE, showWarnings = FALSE)
   
   for (variable in vars) {

@@ -1,9 +1,11 @@
+
 library(tidyverse)
 library(vegan)
 library(multcompView)
 library(rstatix)
 library(patchwork)
 
+source('shared_functions.R')
 
 set.seed(42)
 
@@ -17,6 +19,8 @@ samples_to_use <- 'all'
 #### Create Directory ####
 dir.create('../plots/environmental_boxplots', recursive = TRUE, showWarnings = FALSE)
 dir.create('../plots/diversity_by_env', recursive = TRUE, showWarnings = FALSE)
+dir.create('../plots/final_figs', recursive = TRUE, showWarnings = FALSE)
+dir.create('../results', recursive = TRUE, showWarnings = FALSE)
 
 #### Read in Taxonomic and Environmental Data ####
 data <- read.csv('../results/ecotaxa_streamlined_for_pcoa.csv')%>%
@@ -507,24 +511,6 @@ hill_q2_boxplot <- ggplot(diversityBoxplotData,
   labs(x = NULL, y = 'Hill Q2')+
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 hill_q2_boxplot
-
-#### Statistics functions ####
-get_welch_table_with_gh <- function(metric, data, group = "group"){
-  data <- drop_na(data, metric)%>%
-    ungroup()
-  
-  formula <- as.formula(paste(metric, '~', group))
-  
-  welch_p_value <- welch_anova_test(data, formula)$p
-  
-  games_howell <- games_howell_test(data, formula) %>%
-    mutate(metric = `.y.`, 
-           p_adj = `p.adj`,
-           welch_p = welch_p_value,
-           .keep = 'unused')
-  
-  return(games_howell)
-}
 
 #### Run Stats for Diversity Metrics by Grouping Variables ####
 
