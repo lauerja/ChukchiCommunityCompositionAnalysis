@@ -3,6 +3,8 @@ library(ggplot2)
 library(dendextend)
 library(patchwork)
 
+set.seed(42)
+
 # source("4_cluster_analysis.R")
 ## Read in Distance Matrix from cluster_analysis.R, then run average linkages heirarchical clustering
 dist_mat <- as.dist(as.matrix(read.csv('../results/bray_curtis_distance_matrix.csv', row.names = 1, check.names = FALSE)))
@@ -140,3 +142,4 @@ ggsave(paste0("../plots/final_figs/cluster_evaluation.png"),
        eval_plot,
        height = 8, width = 11,
        dpi = 600)
+

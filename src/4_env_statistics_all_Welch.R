@@ -393,17 +393,21 @@ lapply(unique(env_data_withDiversity_long$env_variable), function(variable){
 #### Plot Diversity Metrics as boxplots separated by grouping var ####
 
 diversityBoxplotData <- env_data_withDiversity %>%
-  mutate(axisLabel = ifelse(in_box == 'Outside Box', 'OW CTD Outside Box',
-                        ifelse(sample_type == 'ice_core', 'Ice Core',
-                               ifelse(ice_class == 'ice' & sample_type == 'ctd', 'Ice CTD',
-                                      ifelse(ice_class == 'miz' & sample_type == 'ctd', 'MIZ CTD',
-                                             'OW CTD Inside Box')))),
-         # group = paste(group, sampling_depth)
-         group = ifelse(axisLabel != 'Ice Core',
-                        paste(axisLabel, sampling_depth),
-                        axisLabel)
-         )
-  # mutate(group = paste(ice_class, sample_type, in_box))
+  mutate(
+    axisLabel = case_when(
+      sample_type == 'ice_core' ~ 'Ice',
+      ice_class == 'ice' & sample_type == 'ctd' ~ 'UI',
+      ice_class == 'miz' & sample_type == 'ctd' ~ 'MIZ',
+      ice_class == 'ow' & in_box == 'Inside Box' ~ 'OW Inside Box',
+      ice_class == 'ow' & in_box == 'Outside Box' ~ 'OW Outside Box',
+      TRUE ~ 'Error'
+    ),
+    axisLabel = factor(axisLabel,
+                       levels = c('Ice', 'UI', 'MIZ', 'OW Inside Box', 'OW Outside Box')),
+    group = if_else(axisLabel != 'Ice',
+                    paste(axisLabel, sampling_depth),
+                    axisLabel)
+  )
 
 richness_boxplot <- ggplot(diversityBoxplotData,
                            aes(
@@ -779,7 +783,7 @@ boxplot_with_significance_brackets <- function(df, var, includedDepths, group, t
     letter = letters_df$Letters,
     stringsAsFactors = FALSE
   )%>%
-    left_join(., unique(select(df, group, sampling_depth)))
+    left_join(., unique(select(df, group, axisLabel, sampling_depth)))
   print(letters_df)
   
   # Put letters at the top of each boxplot
@@ -801,19 +805,24 @@ boxplot_with_significance_brackets <- function(df, var, includedDepths, group, t
   
   # New line for Inside/Outside Box to prevent long labels from extending the plot
   line_breaks <- c(
-    "OW CTD Inside Box"   = "OW CTD\nInside Box",
-    "OW CTD Outside Box"   = "OW CTD\nOutside Box"
+    "OW Inside Box"   = "OW Inside\nBox",
+    "OW Outside Box"   = "OW Outside\nBox"
   )
   
   # Plot with Letters (multicompView)
   plot <- ggplot(df, 
                  aes(
-                   x = .data[[group]],
+                   # x = .data[[group]],
+                   x = axisLabel,
                    y = .data[[var]])) +
     geom_boxplot(alpha = 0, outlier.shape = NA) +
     geom_jitter(alpha = 0.5, width = 0.2, height = 0) +
     geom_text(data = letters_df, 
-              aes(x = group, y = y_pos, label = letter),
+              aes(
+                # x = group,
+                x = axisLabel,
+                y = y_pos,
+                label = letter),
               vjust = -0.5, 
               size = 5, 
               fontface = "bold") +
@@ -828,7 +837,7 @@ boxplot_with_significance_brackets <- function(df, var, includedDepths, group, t
     scale_x_discrete(labels = function(x) {
       x <- sub(" (Surface|Subsurface)$", "", x)   # strip grouping
       ifelse(x %in% names(line_breaks), line_breaks[x], x)  # swap in line breaks
-    })
+    })+
     theme(text = element_text(size = 11),
           panel.background = element_rect(fill = "transparent", color = NA),
           plot.background = element_rect(fill = "transparent", color = NA),
@@ -886,10 +895,10 @@ ggsave('../plots/final_figs/environmental_temp_sal_boxplot.png',
 # Figure 3 Nutrients (N03, NH4, SiO4, PO4)
 box_no3 <- allDepths_list[[12]]
 box_nh4 <- allDepths_list[[14]]
-box_sio4 <- allDepths_list[[10]]
-box_po4 <- allDepths_list[[11]]
+box_sio4 <- allDepths_list[[11]]
+box_po4 <- allDepths_list[[10]]
 
-box_nuts <- (box_no3 + box_nh4) / (box_sio4 + box_po4) +
+box_nuts <- (box_no3 + box_nh4) / (box_po4 + box_sio4) +
   plot_annotation(tag_levels = 'A')
 box_nuts
 

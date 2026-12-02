@@ -110,9 +110,9 @@ read_in_compute_biovolume <- function(filePath, simplify_TF = F){
                
                # Convert um3/mL to mL/L. Dimensional analysis below
                # 1 um^3 / mL * (10^-12 mL / um^3) * (10^3 mL / L) = 10^-9 mL / L
-               biovolume_plain_mLperL = (spherical_volume_um3 / acq_imaged_volume) * (10**-9),
-               biovolume_riddled_mLperL = (spherical_volume_excluded_um3 / acq_imaged_volume) * (10**-9),
-               biovolume_ellipsoid_mLperL = (ellipsoid_volume_um3 / acq_imaged_volume) * (10**-9),
+               biovolume_plain_mLperL = biovolume_plain_um3_permL * (10**-9),
+               biovolume_riddled_mLperL = biovolume_riddled_um3_permL * (10**-9),
+               biovolume_ellipsoid_mLperL = biovolume_ellipsoid_um3_permL * (10**-9),
                
                
                # General Annotation Category Consolidates Temp Categories by single or chain pennate or centric

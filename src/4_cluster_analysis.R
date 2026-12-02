@@ -7,18 +7,19 @@ library(rstatix)
 library(ggpattern)
 library(patchwork)
 
-
 set.seed(42)
 
 depth_of_surface_subsurface_split <- 10 #m
 
 low_count_cutoff <- 75 # objects/sample
 
+# Note: final paper always uses "all" samples, but intial analyses filtered in some different ways
 samples_to_use <- 'all'
 # samples_to_use <- 'subsurface'
 # samples_to_use <- 'surface'
 # samples_to_use <- 'surface_plusIce'
 
+# PCoA dimensions (2 for easy plotting)
 dimensions <- 2
 
 # Optimal K derived from cluster evaluation script that computes gap statistic and silouette method
@@ -57,7 +58,7 @@ data <- read.csv('../results/ecotaxa_streamlined_for_pcoa.csv')%>%
          low_count_flag = ifelse(total_objects_in_sample <= low_count_cutoff,
                                  T, F))%>%
   filter(low_count_flag ==F)%>%
-  filter(station != 217) # Really wacky phaeocystis only station
+  filter(station != 217) # Station removed - entirely Phaeocystis, clusters separately from all other stations
 
 
 ## Uncomment to save low count flagged samples
@@ -263,10 +264,8 @@ pcoa_plot <- ggplot(pcoa_df,
                       V2,
                       color = pcoa_group)) +
   geom_point(size = 5, aes(shape = group_extended,)) +
-  # geom_point(size = 3, aes(shape = sampling_depth))+
   stat_ellipse(aes(color = pcoa_group, group = pcoa_group),
                geom = "polygon", type = "t", alpha = 0) +
-  # scale_shape_manual(values = 1:9)+
   scale_shape_manual(values = c('Ice Core' = 10,
                                 'Ice Surface' = 16,
                                 'Ice Subsurface' = 1,
@@ -287,7 +286,6 @@ pcoa_plot <- ggplot(pcoa_df,
             color = "black", vjust = -0.5)+
   labs(x = paste0("PCoA1 (", round(pcoa_res$eig[1] / sum(pcoa_res$eig) * 100, 1), "%)"),
        y = paste0("PCoA2 (", round(pcoa_res$eig[2] / sum(pcoa_res$eig) * 100, 1), "%)"))
-  # facet_wrap(~pcoa_group)
 pcoa_plot
 
 ggsave(paste('../plots/', samples_to_use, '_samples/pcoa.png', sep = ''),
@@ -314,7 +312,7 @@ ggsave(paste('../plots/', samples_to_use, '_samples/pcoa.png', sep = ''),
 #        y = paste0("PCoA2 (", round(pcoa_res$eig[2] / sum(pcoa_res$eig) * 100, 1), "%)"))
 
 #### HCLUST (Average Linkages Method) ####
-# dist_mat <- vegdist(biovolume, method = "bray")
+# Cluster dist_mat created above
 hc <- hclust(dist_mat, method = "average")
 
 # Create dendrogram
@@ -332,16 +330,25 @@ dend_colored <- color_branches(dend, k = k, col = scales::hue_pal()(k)) %>%
   set("labels_cex", 0.7)
 
 # Convert to ggdend object for plotting and saving
-dend_data <- .ggdend(dend_colored)
+dend_data <- as.ggdend(dend_colored)
 
-dend_plot <- ggplot(dend_colored) +
+label_df <- dend_data$labels%>%
+  mutate(label = str_extract(label, "(?<=station_)\\d{2,3}"))
+y_max    <- max(dend_data$segments$yend, na.rm = TRUE)
+label_space <- 0.15 * y_max             
+
+dend_plot <- ggplot(dend_data, labels = FALSE) +
   geom_text(data = label_df,
             aes(x = x, y = -0.01 * y_max, label = label),
-            angle = 45, hjust = 1, vjust = 1, size = 2.5, color = "black",
+            angle = 90,
+            # angle = 45,
+            hjust = 1,
+            # vjust = 1, 
+            size = 2.5, color = "black",
             inherit.aes = FALSE) +
-  scale_y_continuous(limits = c(-label_space, NA),
-                     breaks = scales::pretty_breaks(),
-                     expand = expansion(mult = c(0, 0.02))) +
+  # scale_y_continuous(limits = c(-label_space, NA),
+  #                    breaks = scales::pretty_breaks(),
+  #                    expand = expansion(mult = c(0, 0.02))) +
   labs(y = "Height (Bray-Curtis Distance)", x = NULL) +
   theme_classic() +
   theme(axis.text.x = element_blank(),
@@ -357,7 +364,6 @@ dend_plot
 
 ggsave(paste0('../plots/', samples_to_use, '_samples/dendrogram.png'),
        dend_plot, width = 24, height = 6, dpi = 600)
-
 
 # # Plot
 # plot(dend_colored,
@@ -378,8 +384,6 @@ hclust_pcoa_plot <- ggplot(pcoa_df,
                                color=cluster)) +
   geom_point(size=5, aes(shape = group_extended)) +
   stat_ellipse(aes(group=cluster, color=cluster), alpha=0.75) +
-  # scale_shape_manual(values = 1:9)+
-  # scale_shape_manual(values = 4:12)+
   scale_shape_manual(values = c('Ice Core' = 10,
                                 'Ice Surface' = 16,
                                 'Ice Subsurface' = 1,

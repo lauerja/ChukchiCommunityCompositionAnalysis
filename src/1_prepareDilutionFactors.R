@@ -2,6 +2,10 @@ library(tidyverse)
 
 dilution_factors <- full_join(read_csv('../data/PlanktoScope Log Sheet - Source Samples-2.csv'), 
                               read_csv('../data/PlanktoScope Log Sheet - Sample Adjustments.csv'))%>%
+  # modify dilution factor parts so that missing values = 1 (dilution factor for undiluted sample = 1)
+  mutate(df_concentration = coalesce(as.numeric(`Concentration Adjustment Dilution Factor`), 1),
+         df_filtration = coalesce(as.numeric(`Filtering Dilution Factor`), 1), 
+         df_additional = coalesce(as.numeric(`Additional Dilution Factor`), 1))%>%
   select(`(CTD/Ice/Experiment)\nArrigo Number`,
          `tots-prakash Sample ID`,
          `(CTD/Ice)\nArrigo Bottle Name`,
@@ -9,13 +13,15 @@ dilution_factors <- full_join(read_csv('../data/PlanktoScope Log Sheet - Source 
          `Station ID`,
          `Required Concentration Adjustment`,
          `(Concentrating)\nFilter Mesh Size (um)`,
-         `Overall Dilution Factor`,
+         df_concentration,
+         df_filtration,
+         df_additional,
          `Notes`
          )%>%
   unique()%>%
   mutate(sample_id = `(CTD/Ice/Experiment)\nArrigo Number`,
          prakash_sample_id = `tots-prakash Sample ID`,
-         dilution_factor = as.numeric(`Overall Dilution Factor`),
+         dilution_factor = df_concentration * df_filtration * df_additional,
          planktoscope_stationID = `Station ID`,
          planktoscope_bottle_name = `(CTD/Ice)\nArrigo Bottle Name`,
          planktoscope_collection_notes = `Sample collection notes`,
