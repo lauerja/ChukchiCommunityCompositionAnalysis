@@ -1,6 +1,6 @@
 # ChukchiCommunityCompositionAnalysis
 
-R analysis code for the phytoplankton community composition paper from the 2023 Chukchi Sea cruise. PlanktoScope images, classified in EcoTaxa, are converted to biovolume. The analysis then aggregates them to genus level, clusters the samples (Bray-Curtis, PCoA, average-linkage hierarchical clustering), and compares diversity and environmental variables across ice-cover groups and clusters (Welch's ANOVA with Games-Howell post-hoc tests).
+R analysis code for the phytoplankton community composition paper from the 2023 Tale of Three Systems (ToTS) cruise in the Chukchi Sea. PlanktoScope images, classified in EcoTaxa, are converted to biovolume. The analysis then aggregates them to genus level, clusters the samples (Bray-Curtis, PCoA, average-linkage hierarchical clustering), and compares diversity and environmental variables across ice-cover groups and clusters (Welch's ANOVA with Games-Howell post-hoc tests).
 
 `community_composition_statistical_methods_v2.docx` describes the statistical methods in full.
 
