@@ -14,6 +14,7 @@ dilution_factors <- read_csv('../results/planktoscope_dilution_factors.csv') %>%
 
 ## Define a directory where you want final file saved:
 results_folder = '../results'
+dir.create(results_folder, recursive = TRUE, showWarnings = FALSE)
 
 ## Which Dataset ##
 datasets = c('ctd', 'iceCore')

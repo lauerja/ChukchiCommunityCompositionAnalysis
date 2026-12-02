@@ -1,5 +1,7 @@
 library(tidyverse)
 
+dir.create('../results', recursive = TRUE, showWarnings = FALSE)
+
 ## GOALS
 # PCoA with all stations and with just stations in the box, colored by ice coverage
 # Diversity metrics by environmental variables - there is a test to determine if a species is significantly related to a variable

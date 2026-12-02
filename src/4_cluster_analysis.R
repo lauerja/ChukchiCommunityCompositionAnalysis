@@ -7,6 +7,8 @@ library(rstatix)
 library(ggpattern)
 library(patchwork)
 
+source('shared_functions.R')
+
 set.seed(42)
 
 depth_of_surface_subsurface_split <- 10 #m
@@ -22,10 +24,12 @@ samples_to_use <- 'all'
 # PCoA dimensions (2 for easy plotting)
 dimensions <- 2
 
-# Optimal K derived from cluster evaluation script that computes gap statistic and silouette method
+# Optimal K derived from cluster evaluation script (5_cluster_evaluation_statistics.R) that computes gap statistic and silouette method
 optimal_k <- 4
 
 #### Create Directories ####
+dir.create('../results', recursive = TRUE, showWarnings = FALSE)
+dir.create('../plots/final_figs', recursive = TRUE, showWarnings = FALSE)
 dir.create(paste0('../plots/', samples_to_use, '_samples/cluster_h_env_boxplots'), 
            recursive = TRUE, showWarnings = FALSE)
 dir.create(paste0('../plots/', samples_to_use, '_samples/cluster_boxplots_with_stats'), 
@@ -577,23 +581,6 @@ for(i in seq_along(vars)){
   hclust_boxplot(cluster_env, vars[i], bquote(.(titles[i])))
 }
 
-#### Statistics Functions ####
-get_welch_table_with_gh <- function(metric, data, group = "group"){
-  data <- drop_na(data, metric) ## drop na values in metric evaluated
-  
-  formula <- as.formula(paste(metric, '~', group))
-  
-  welch_p_value <- welch_anova_test(data, formula)$p
-  
-  games_howell <- games_howell_test(data, formula) %>%
-    mutate(metric = `.y.`, 
-           p_adj = `p.adj`,
-           welch_p = welch_p_value,
-           .keep = 'unused')
-  
-  return(games_howell)
-}
-
 #### Boxplots with Statistical Annotation ####
 set.seed(42)
 
@@ -731,7 +718,7 @@ box_sal <- boxplots_list[[7]]
 
 box_temp_sal <- box_temp + box_sal +
   plot_annotation(tag_levels = 'A')
-box_lat_lon
+box_temp_sal
 
 ggsave('../plots/final_figs/cluster_temp_sal_boxplot.png',
        box_temp_sal,

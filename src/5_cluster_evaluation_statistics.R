@@ -5,8 +5,10 @@ library(patchwork)
 
 set.seed(42)
 
-# source("4_cluster_analysis.R")
-## Read in Distance Matrix from cluster_analysis.R, then run average linkages heirarchical clustering
+dir.create('../plots/cluster_evaluation', recursive = TRUE, showWarnings = FALSE)
+dir.create('../plots/final_figs', recursive = TRUE, showWarnings = FALSE)
+
+## Read in Distance Matrix from 4_cluster_analysis.R, then run average linkages heirarchical clustering
 dist_mat <- as.dist(as.matrix(read.csv('../results/bray_curtis_distance_matrix.csv', row.names = 1, check.names = FALSE)))
 hc <- hclust(dist_mat, method = "average")
 

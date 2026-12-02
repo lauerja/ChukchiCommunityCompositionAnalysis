@@ -1,5 +1,7 @@
 library(tidyverse)
 
+dir.create('../results', recursive = TRUE, showWarnings = FALSE)
+
 dilution_factors <- full_join(read_csv('../data/PlanktoScope Log Sheet - Source Samples-2.csv'), 
                               read_csv('../data/PlanktoScope Log Sheet - Sample Adjustments.csv'))%>%
   # modify dilution factor parts so that missing values = 1 (dilution factor for undiluted sample = 1)

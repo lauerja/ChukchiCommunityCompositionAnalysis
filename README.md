@@ -1,27 +1,55 @@
 # ChukchiCommunityCompositionAnalysis
 
+R analysis code for the phytoplankton community composition paper from the 2023 Chukchi Sea cruise. PlanktoScope images, classified in EcoTaxa, are converted to biovolume. The analysis then aggregates them to genus level, clusters the samples (Bray-Curtis, PCoA, average-linkage hierarchical clustering), and compares diversity and environmental variables across ice-cover groups and clusters (Welch's ANOVA with Games-Howell post-hoc tests).
 
-Community Composition Paper Statistical Methods
-Statistical analyses were conducted in R (R Core Team, 2023) with the tidyverse packages for data processing (Wickham et al., 2019); the vegan package for analysis of community composition data (Oksanen et al., 2022); the rstatix (Kassambara, 2026) and cluster (Maechler et al., 2025) packages for additional statistical functions; and the dendextend (Galili & Jefferis, 2014), multcompView (Graves et al., 2006), and patchwork (Pedersen, 2024) packages for visualization (NOTE: Might need to add ggpubr here if I use it for panel labels).
-Community composition was examined using Principal Coordinates Analysis (PCoA) based on Bray-Curtis dissimilarity of samples (Bray & Curtis, 1957), calculated from relative biovolume data. Environmental variables (temperature, salinity, Chl a concentration, etc. PENDING FINAL LIST) were fit to the ordination using the envfit function from the vegan package, with 999 permutations to assess the significance of these vectors. Differences in community composition were assessed using permutational analysis of variance (PERMANOVA) (Anderson, 2001) using the adonis2 function with 999 permutations. A multivariate analogue of Levene's test (Anderson, 2006) was applied using the betadisper function to confirm homogeneity of variance across groups.
-Hierarchical clustering was performed on the Bray-Curtis dissimilarity matrix using the unweighted pair group method with arithmetic means (UPGMA) (Legendre & Legendre, 2012; Sokal & Michener, 1958), implemented with the hclust function. The optimal number of clusters (k=4) was determined using visual analysis of dendrograms and validated through silhouette width analysis (Rousseeuw, 1987) and calculation of the gap statistic (Tibshirani et al., 2001), with both methods indicating 4 clusters were optimal.
-Differences between categorical groups were determined using Welch’s analysis of variance (ANOVA) (Welch, 1951), with post hoc Games-Howell tests (Games & Howell, 1976). Statistical significance for all tests was set at p < 0.05.
+`community_composition_statistical_methods_v2.docx` describes the statistical methods in full.
 
-References
-Anderson, M. J. (2001). A new method for non‐parametric multivariate analysis of variance. Austral Ecology, 26(1), 32–46. https://doi.org/10.1111/j.1442-9993.2001.01070.pp.x
-Anderson, M. J. (2006). Distance-Based Tests for Homogeneity of Multivariate Dispersions. Biometrics, 62(1), 245–253. https://doi.org/10.1111/j.1541-0420.2005.00440.x
-Bray, J. R., & Curtis, J. T. (1957). An Ordination of the Upland Forest Communities of Southern Wisconsin. Ecological Monographs, 27(4), 325–349. https://doi.org/10.2307/1942268
-Galili, T., & Jefferis, G. (2014). dendextend: Extending “dendrogram” Functionality in R (p. 1.19.1) [Computer software]. https://doi.org/10.32614/CRAN.package.dendextend
-Games, P. A., & Howell, J. F. (1976). Pairwise Multiple Comparison Procedures with Unequal N’s and/or Variances: A Monte Carlo Study. Journal of Educational Statistics, 1(2), 113. https://doi.org/10.2307/1164979
-Graves, S., Piepho, H.-P., & Selzer, L. (2006). multcompView: Visualizations of Paired Comparisons (p. 0.1-11) [Computer software]. https://doi.org/10.32614/CRAN.package.multcompView
-Kassambara, A. (2026). rstatix: Pipe-Friendly Framework for Basic Statistical Tests [Computer software]. https://rpkgs.datanovia.com/rstatix/
-Legendre, P., & Legendre, L. (2012). Numerical ecology (Third English edition). Elsevier.
-Maechler, M., Rousseeuw, P., Struyf, A., Hubert, M., & Hornik, K. (2025). cluster: Cluster Analysis Basics and Extensions [Computer software]. https://CRAN.R-project.org/package=cluster
-Oksanen, J., Simpson, G. L., Blanchet, F. G., Kindt, R., Legendre, P., Minchin, P. R., O’Hara, R. B., Solymos, P., Stevens, M. H. H., Szoecs, E., Wagner, H., Barbour, M., Bedward, M., Bolker, B., Borcard, D., Carvalho, G., Chirico, M., De Caceres, M., Durand, S., … Borman, T. (2022). vegan: Community Ecology Package (p. 2.6-10) [Computer software]. https://CRAN.R-project.org/package=vegan
-Pedersen, T. L. (2024). patchwork: The Composer of Plots [Computer software]. https://CRAN.R-project.org/package=patchwork
-R Core Team. (2023). R: A Language and Environment for Statistical Computing [Computer software]. R Foundation for Statistical Computing. <https://www.R-project.org/>
-Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. Journal of Computational and Applied Mathematics, 20, 53–65. https://doi.org/10.1016/0377-0427(87)90125-7
-Sokal, R. R., & Michener, C. D. (1958). A statistical method for evaluating systematic relationships. University of Kansas Science Bulletin, 38, 1409–1438.
-Tibshirani, R., Walther, G., & Hastie, T. (2001). Estimating the Number of Clusters in a Data Set Via the Gap Statistic. Journal of the Royal Statistical Society Series B: Statistical Methodology, 63(2), 411–423. https://doi.org/10.1111/1467-9868.00293
-Welch, B. L. (1951). On the Comparison of Several Mean Values: An Alternative Approach. Biometrika, 38(3/4), 330. https://doi.org/10.2307/2332579
-Wickham, H., Averick, M., Bryan, J., Chang, W., McGowan, L. D., François, R., Grolemund, G., Hayes, A., Henry, L., Hester, J., Kuhn, M., Pedersen, T. L., Miller, E., Bache, S. M., Müller, K., Ooms, J., Robinson, D., Seidel, D. P., Spinu, V., … Yutani, H. (2019). Welcome to the Tidyverse. Journal of Open Source Software, 4(43), 1686. https://doi.org/10.21105/joss.01686
+## Running the analysis
+
+Run the scripts **from inside `src/`**, because all paths are relative (`../data`, `../results`, `../plots`). Run them in numeric order. Each script reads the outputs of the earlier ones.
+
+| # | Script | Main inputs | Main outputs |
+|---|---|---|---|
+| 1 | `1_prepareDilutionFactors.R` | PlanktoScope log sheets | `results/planktoscope_dilution_factors.csv` |
+| 2 | `2_readEcotaxaComputeBiovolume.R` | `data/ecotaxa_data_CTD/*.tsv`, `data/ecotaxa_data_iceCore/*.tsv`, dilution factors | `results/{ctd,iceCore}_ecotaxa_export_with_biovolume*.csv` |
+| 3 | `3_ecotaxa_analysis_from_biovolume_ccPaper_simplified.R` | threshold-0.97 biovolume files, station/bottle metadata | `results/ecotaxa_streamlined_for_pcoa.csv` |
+| 4 | `4_cluster_analysis.R` | streamlined genus table, bottle file, `env_data_by_sample.csv` | `results/bray_curtis_distance_matrix.csv`, `plots/all_samples/`, cluster figures in `plots/final_figs/` |
+| 5 | `5_cluster_evaluation_statistics.R` | Bray-Curtis distance matrix | `plots/cluster_evaluation/`, `plots/final_figs/cluster_evaluation.png` |
+| 6 | `6_env_statistics_all_Welch.R` | streamlined genus table, bottle file, `env_data_by_sample.csv` | diversity/environment ANOVA and summary tables in `results/`, `plots/diversity_by_env/`, `plots/environmental_boxplots/`, `plots/env_boxplots_with_stats/`, environmental figures in `plots/final_figs/` |
+| 7 | `7_groupingSpecific_stackedBars.R` | streamlined genus table | `plots/stacked_bar_plots/`, stacked-bar figures in `plots/final_figs/` |
+| 8 | `8_genus_regressions.R` (supplementary) | streamlined genus table, bottle file, `env_data_by_sample.csv` | `results/{absolute,relative}_bv_regressions.csv`, `plots/env_vars_regressions/` |
+
+`src/shared_functions.R` holds the functions used by more than one script. Scripts 4 and 6 load it with `source()`.
+
+Note: `optimal_k <- 4` in script 4 is the number of clusters chosen by the gap statistic in script 5. Script 5 needs the distance matrix that script 4 writes. If the input data change, run script 4, then script 5, then update `optimal_k` and run script 4 again.
+
+Script 2 processes about 850 MB of EcoTaxa exports and writes about 1.2 GB of CSVs. Only the `*_threshold97_method.csv` files are used downstream.
+
+## Input data (`data/`)
+
+| File | Description |
+|---|---|
+| `ecotaxa_data_CTD/`, `ecotaxa_data_iceCore/` | EcoTaxa per-sample exports (`.tsv`) for CTD and ice-core samples |
+| `PlanktoScope Log Sheet - Source Samples-2.csv` | PlanktoScope sample log (sample IDs, stations, dilution factors) |
+| `PlanktoScope Log Sheet - Sample Adjustments.csv` | Concentration/dilution adjustments for re-run samples |
+| `stacani.csv` | CTD station / cast / bottle (Niskin) / sample-number key |
+| `bridge_cam_ice_labels_updated072425.csv` | Ice class (ice / MIZ / open water) per station, from bridge camera observations |
+| `final_qc_bottle_file_cleanFlags.csv` | Quality-controlled CTD bottle file (hydrography, nutrients, chlorophyll) |
+| `env_data_by_sample.csv` | Additional per-sample environmental data, merged with the bottle file |
+
+These data files are not tracked in git (see `.gitignore`).
+
+## Outputs
+
+- `results/`: intermediate tables and statistics tables.
+- `plots/final_figs/`: the figures used in the manuscript.
+- The other folders in `plots/` hold supporting and exploratory figures.
+
+## Requirements
+
+Written with R 4.3. Packages: `tidyverse`, `vegan`, `cluster`, `dendextend`, `pals`, `multcompView`, `rstatix`, `ggpattern`, `patchwork`.
+
+```r
+install.packages(c("tidyverse", "vegan", "cluster", "dendextend", "pals",
+                   "multcompView", "rstatix", "ggpattern", "patchwork"))
+```

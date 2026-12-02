@@ -6,6 +6,9 @@ minimum_count <- 75 #50
 
 surf_sample_depth <- 10 #m
 
+dir.create('../plots/stacked_bar_plots', recursive = TRUE, showWarnings = FALSE)
+dir.create('../plots/final_figs', recursive = TRUE, showWarnings = FALSE)
+
 #### Read in Data ####
 data_raw <- read_csv('../results/ecotaxa_streamlined_for_pcoa.csv')%>%
   # filter(tax_name != 'Detritus')%>%
