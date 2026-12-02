@@ -1,1 +1,27 @@
 # ChukchiCommunityCompositionAnalysis
+
+
+Community Composition Paper Statistical Methods
+Statistical analyses were conducted in R (R Core Team, 2023) with the tidyverse packages for data processing (Wickham et al., 2019); the vegan package for analysis of community composition data (Oksanen et al., 2022); the rstatix (Kassambara, 2026) and cluster (Maechler et al., 2025) packages for additional statistical functions; and the dendextend (Galili & Jefferis, 2014), multcompView (Graves et al., 2006), and patchwork (Pedersen, 2024) packages for visualization (NOTE: Might need to add ggpubr here if I use it for panel labels).
+Community composition was examined using Principal Coordinates Analysis (PCoA) based on Bray-Curtis dissimilarity of samples (Bray & Curtis, 1957), calculated from relative biovolume data. Environmental variables (temperature, salinity, Chl a concentration, etc. PENDING FINAL LIST) were fit to the ordination using the envfit function from the vegan package, with 999 permutations to assess the significance of these vectors. Differences in community composition were assessed using permutational analysis of variance (PERMANOVA) (Anderson, 2001) using the adonis2 function with 999 permutations. A multivariate analogue of Levene's test (Anderson, 2006) was applied using the betadisper function to confirm homogeneity of variance across groups.
+Hierarchical clustering was performed on the Bray-Curtis dissimilarity matrix using the unweighted pair group method with arithmetic means (UPGMA) (Legendre & Legendre, 2012; Sokal & Michener, 1958), implemented with the hclust function. The optimal number of clusters (k=4) was determined using visual analysis of dendrograms and validated through silhouette width analysis (Rousseeuw, 1987) and calculation of the gap statistic (Tibshirani et al., 2001), with both methods indicating 4 clusters were optimal.
+Differences between categorical groups were determined using Welch’s analysis of variance (ANOVA) (Welch, 1951), with post hoc Games-Howell tests (Games & Howell, 1976). Statistical significance for all tests was set at p < 0.05.
+
+References
+Anderson, M. J. (2001). A new method for non‐parametric multivariate analysis of variance. Austral Ecology, 26(1), 32–46. https://doi.org/10.1111/j.1442-9993.2001.01070.pp.x
+Anderson, M. J. (2006). Distance-Based Tests for Homogeneity of Multivariate Dispersions. Biometrics, 62(1), 245–253. https://doi.org/10.1111/j.1541-0420.2005.00440.x
+Bray, J. R., & Curtis, J. T. (1957). An Ordination of the Upland Forest Communities of Southern Wisconsin. Ecological Monographs, 27(4), 325–349. https://doi.org/10.2307/1942268
+Galili, T., & Jefferis, G. (2014). dendextend: Extending “dendrogram” Functionality in R (p. 1.19.1) [Computer software]. https://doi.org/10.32614/CRAN.package.dendextend
+Games, P. A., & Howell, J. F. (1976). Pairwise Multiple Comparison Procedures with Unequal N’s and/or Variances: A Monte Carlo Study. Journal of Educational Statistics, 1(2), 113. https://doi.org/10.2307/1164979
+Graves, S., Piepho, H.-P., & Selzer, L. (2006). multcompView: Visualizations of Paired Comparisons (p. 0.1-11) [Computer software]. https://doi.org/10.32614/CRAN.package.multcompView
+Kassambara, A. (2026). rstatix: Pipe-Friendly Framework for Basic Statistical Tests [Computer software]. https://rpkgs.datanovia.com/rstatix/
+Legendre, P., & Legendre, L. (2012). Numerical ecology (Third English edition). Elsevier.
+Maechler, M., Rousseeuw, P., Struyf, A., Hubert, M., & Hornik, K. (2025). cluster: Cluster Analysis Basics and Extensions [Computer software]. https://CRAN.R-project.org/package=cluster
+Oksanen, J., Simpson, G. L., Blanchet, F. G., Kindt, R., Legendre, P., Minchin, P. R., O’Hara, R. B., Solymos, P., Stevens, M. H. H., Szoecs, E., Wagner, H., Barbour, M., Bedward, M., Bolker, B., Borcard, D., Carvalho, G., Chirico, M., De Caceres, M., Durand, S., … Borman, T. (2022). vegan: Community Ecology Package (p. 2.6-10) [Computer software]. https://CRAN.R-project.org/package=vegan
+Pedersen, T. L. (2024). patchwork: The Composer of Plots [Computer software]. https://CRAN.R-project.org/package=patchwork
+R Core Team. (2023). R: A Language and Environment for Statistical Computing [Computer software]. R Foundation for Statistical Computing. <https://www.R-project.org/>
+Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. Journal of Computational and Applied Mathematics, 20, 53–65. https://doi.org/10.1016/0377-0427(87)90125-7
+Sokal, R. R., & Michener, C. D. (1958). A statistical method for evaluating systematic relationships. University of Kansas Science Bulletin, 38, 1409–1438.
+Tibshirani, R., Walther, G., & Hastie, T. (2001). Estimating the Number of Clusters in a Data Set Via the Gap Statistic. Journal of the Royal Statistical Society Series B: Statistical Methodology, 63(2), 411–423. https://doi.org/10.1111/1467-9868.00293
+Welch, B. L. (1951). On the Comparison of Several Mean Values: An Alternative Approach. Biometrika, 38(3/4), 330. https://doi.org/10.2307/2332579
+Wickham, H., Averick, M., Bryan, J., Chang, W., McGowan, L. D., François, R., Grolemund, G., Hayes, A., Henry, L., Hester, J., Kuhn, M., Pedersen, T. L., Miller, E., Bache, S. M., Müller, K., Ooms, J., Robinson, D., Seidel, D. P., Spinu, V., … Yutani, H. (2019). Welcome to the Tidyverse. Journal of Open Source Software, 4(43), 1686. https://doi.org/10.21105/joss.01686
