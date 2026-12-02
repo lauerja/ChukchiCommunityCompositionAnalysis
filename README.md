@@ -23,8 +23,6 @@ Run the scripts **from inside `src/`**, because all paths are relative (`../data
 
 Note: `optimal_k <- 4` in script 4 is the number of clusters chosen by the gap statistic in script 5. Script 5 needs the distance matrix that script 4 writes. If the input data change, run script 4, then script 5, then update `optimal_k` and run script 4 again.
 
-Script 2 processes about 850 MB of EcoTaxa exports and writes about 1.2 GB of CSVs. Only the `*_threshold97_method.csv` files are used downstream.
-
 ## Input data (`data/`)
 
 | File | Description |
